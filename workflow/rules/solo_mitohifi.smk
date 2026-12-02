@@ -9,11 +9,11 @@ rule solo_run_mitohifi:
     log:
         "logs/{sample}.run_mitohifi.log"
     benchmark:
-        "benchmarks/{sample}.run_mitohifi.txt"
+        "benchmarks/{sample}.solo_run_mitohifi.txt"
     params:
         config["geneticcode"]
     singularity:
-        f"{config["sif_dir"]}/mitohifi.sif"
+        sif("mitohifi")
     shell:
         """
         cat {input.hifi_hap1} {input.hifi_hap2} >> results/Assembly/Mitogenome/Solo_Asm/concat.fasta && \
