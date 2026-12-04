@@ -3,6 +3,8 @@ rule trimming_ont:
 		"results/Trimming_QC/ONT/{sample}_ONT.fastq.gz"
 	output:
 		"results/Trimming_QC/ONT/{sample}_ONT.trimmed.fastq.gz"
+	params:
+		kit=config.get('ont_kit', '')
 	log:
 		"logs/{sample}.trimming_ont.log"
 	benchmark:
@@ -11,7 +13,7 @@ rule trimming_ont:
 		sif("dorado")
 	shell:
 		"""
-        dorado trim {input} --emit-fastq -t {threads} > results/Trimming_QC/ONT/{wildcards.sample}_ONT.trimmed.fastq 2> {log} && \
+        dorado trim {input} --sequencing-kit {params.kit} --emit-fastq -t {threads} >results/Trimming_QC/ONT/{wildcards.sample}_ONT.trimmed.fastq 2> {log} && \
         gzip results/Trimming_QC/ONT/{wildcards.sample}_ONT.trimmed.fastq
         """
 

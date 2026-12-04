@@ -38,6 +38,12 @@ hic_r2: ""
 # E.g.: "/data/raw_data/ont/bHypStr1.ONT.fastq.gz"
 ont_reads: ""
 
+# (Required if ont_reads is set) ONT sequencing kit used for the ONT reads.
+# Dorado uses it to choose the adapters and primers to trim, so it must match the
+# library kit (see the sequencing run report), e.g. "SQK-ULK114" for ultra-long
+# or "SQK-LSK114" for ligation libraries.
+ont_kit: ""
+
 
 ################################
 ####### ASSEMBLY OPTIONS #######

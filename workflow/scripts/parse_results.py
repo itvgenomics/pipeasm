@@ -403,8 +403,10 @@ def parse_merqury(sample):
     # Initialize empty DataFrames for completeness and QV data
     df_solo_completeness = pd.DataFrame()
     df_phased_completeness = pd.DataFrame()
+    df_scaffolding_completeness = pd.DataFrame()
     df_solo_qv = pd.DataFrame()
     df_phased_qv = pd.DataFrame()
+    df_scaffolding_qv = pd.DataFrame()
 
     # Define common column names for completeness and QV files
     #Assembly        Region  Found   Total   % Covered
@@ -473,6 +475,10 @@ def parse_merqury(sample):
         df_completo = pd.merge(df_completeness, df_qv, on="asm", how="left")
     else:
         df_completo = df_completeness if not df_completeness.empty else df_qv
+
+    # Nothing to report when no MerquryFK step has run yet (e.g., only -trimming_qc)
+    if df_completo.empty:
+        return
 
     df_completo = df_completo.drop(columns=["region"], errors="ignore")
 
@@ -961,7 +967,7 @@ N50 -> Primary: {data_hap1[2]} Alternate: {data_hap2[2]}
 N Contigs -> Primary: {data_hap1[4]} Alternate: {data_hap2[4]}
 Largest scaffold (bp) -> Primary: {data_hap1[3]} Alternate: {data_hap2[3]}
 Busco (Prim. only) -> C(%): {data_busco[0]} D(%): {data_busco[1]} F(%): {data_busco[2]} M(%): {data_busco[3]} Genes:  {data_busco[4]}
-QV (Prim. only) -> {data_qv[3]}
+QV (Prim. only) -> {data_qv[4].strip()}
 """
     with open(f"workflow/report/{sample}.summary.txt", "w") as output:
         output.write(abstract_text)
@@ -1063,7 +1069,7 @@ N50 -> Hap1: {data_hap1[2]} Hap2: {data_hap2[2]}
 N Contigs -> Hap1: {data_hap1[4]} Hap2: {data_hap2[4]}
 Largest scaffold (bp) -> Hap1: {data_hap1[3]} Hap2: {data_hap2[3]}
 Busco (Hap1. only) -> C(%): {data_busco[0]} D(%): {data_busco[1]} F(%): {data_busco[2]} M(%): {data_busco[3]} Genes:  {data_busco[4]}
-QV (Hap1. only) -> {data_qv[3]}
+QV (Hap1. only) -> {data_qv[4].strip()}
 """
 
         with open(f"workflow/report/{sample}.summary.txt", "a") as output:
@@ -1159,14 +1165,14 @@ QV (Hap1. only) -> {data_qv[3]}
                 data_qv = line.split("\t")
                 break
 
-        abstract_text = f"""--- After YASH Scaffolding ---
+        abstract_text = f"""--- After YaHS Scaffolding ---
 N Scaffolds -> Hap1: {data_hap1[0]} Hap2: {data_hap2[0]}
 Assembled Bases (bp) -> Hap1: {data_hap1[1]} Hap2: {data_hap2[1]}
 N50 -> Hap1: {data_hap1[2]} Hap2: {data_hap2[2]}
 N Contigs -> Hap1: {data_hap1[4]} Hap2: {data_hap2[4]}
 Largest scaffold (bp) -> Hap1: {data_hap1[3]} Hap2: {data_hap2[3]}
 Busco (Hap1. only) -> C(%): {data_busco[0]} D(%): {data_busco[1]} F(%): {data_busco[2]} M(%): {data_busco[3]} Genes:  {data_busco[4]}
-QV (Hap1. only) -> {data_qv[3]}
+QV (Hap1. only) -> {data_qv[4].strip()}
 """
 
         with open(f"workflow/report/{sample}.summary.txt", "a") as output:
@@ -1262,14 +1268,14 @@ QV (Hap1. only) -> {data_qv[3]}
                 data_qv = line.split("\t")
                 break
 
-        abstract_text = f"""--- After YASH Scaffolding ---
-N Scaffolds -> Hap1: {data_hap1[0]} Hap2: {data_hap2[0]}
-Assembled Bases (bp) -> Hap1: {data_hap1[1]} Hap2: {data_hap2[1]}
-N50 -> Hap1: {data_hap1[2]} Hap2: {data_hap2[2]}
-N Contigs -> Hap1: {data_hap1[4]} Hap2: {data_hap2[4]}
-Largest scaffold (bp) -> Hap1: {data_hap1[3]} Hap2: {data_hap2[3]}
-Busco (Hap1. only) -> C(%): {data_busco[0]} D(%): {data_busco[1]} F(%): {data_busco[2]} M(%): {data_busco[3]} Genes:  {data_busco[4]}
-QV (Hap1. only) -> {data_qv[3]}
+        abstract_text = f"""--- After YaHS Scaffolding ---
+N Scaffolds -> Primary: {data_hap1[0]} Alternate: {data_hap2[0]}
+Assembled Bases (bp) -> Primary: {data_hap1[1]} Alternate: {data_hap2[1]}
+N50 -> Primary: {data_hap1[2]} Alternate: {data_hap2[2]}
+N Contigs -> Primary: {data_hap1[4]} Alternate: {data_hap2[4]}
+Largest scaffold (bp) -> Primary: {data_hap1[3]} Alternate: {data_hap2[3]}
+Busco (Prim. only) -> C(%): {data_busco[0]} D(%): {data_busco[1]} F(%): {data_busco[2]} M(%): {data_busco[3]} Genes:  {data_busco[4]}
+QV (Prim. only) -> {data_qv[4].strip()}
 """
 
         with open(f"workflow/report/{sample}.summary.txt", "a") as output:

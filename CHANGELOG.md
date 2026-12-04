@@ -6,10 +6,14 @@
 - Custom threads or memory set in `config/{small,medium,large}_genome_params.yaml` must be moved to `config/threads.yaml` and `config/resources/{small,medium,large}.yaml`.
 - Images in `sif_dir` are now named `<name>_<tag>.sif`, so all images are pulled again on the first run. The old `.sif` files without a version (e.g., `hic_mapping.sif`) can be deleted.
 - Write `"Yes"`/`"No"` values in quotes in `config/config.yaml`; the configuration check rejects unquoted values.
+- With ONT reads, set the new `ont_kit` field (e.g., `"SQK-ULK114"`). Dorado 2.x does not trim FASTQ reads without the sequencing kit.
+- The FCS images are now pulled into `sif_dir` as `fcs-gx_0.5.5.sif` and `fcs-adaptor_0.5.5.sif`. The old `resources/fcs-gx.sif` and `resources/fcs-adaptor.sif` can be deleted.
+- YaHS 1.2.2 scaffolds can differ from those of earlier Pipeasm versions, and its AGP files use 100 N gaps of type U with `proximity_ligation` evidence.
 
 ### New Features
 - Added a benchmark report (`workflow/report/benchmark.html`), written at the end of every run by `workflow/scripts/benchmark_report.py`. It reads whatever benchmark files exist, so it adapts to the rules that ran, and shows runtime, CPU and memory by stage and by rule, compared with the threads and SLURM memory set in `config/`.
 - Added `workflow/scripts/check_config.py`, which validates the config file before every run and lists all problems at once (missing required fields, files not found, relative paths, invalid "Yes"/"No" values, incomplete Hi-C pairs, missing MitoHiFi fields, mismatched k-mer sizes).
+- Added the `ont_kit` option: the ONT sequencing kit passed to `dorado trim --sequencing-kit`, which selects the adapters and primers to trim (e.g., the rapid adapter of `SQK-ULK114` ultra-long libraries). It is required when `ont_reads` is set.
 
 ### Changes
 - Split the Snakemake profile templates so each value is set in one place:
@@ -23,6 +27,16 @@
 - Updated `PretextMap` to version 0.2.4 and `PretextSnapshot` to version 0.1.1 in the new `itvdsbioinfo/hic_mapping:1.1` image. Removed the unused `PretextGraph` and `pretext-suite`.
 - Hi-C contact maps are now built with `PretextMap --ultraRes`. The Pretext rules now request 50 GB of RAM and 4 threads.
 - Container images are now listed in `workflow/containers.yaml` and saved in `sif_dir` as `<name>_<tag>.sif`. The rules use `sif("<name>")`, so updating a tag makes Pipeasm pull and use the new image, while older versions stay available.
+- Updated tools:
+  - `Dorado` 2.2.0 (was a pinned build from October 2024, ~0.8.1), in the new `itvdsbioinfo/dorado:2.2.0` image. `dorado trim` recognizes the `SQK-ULK114` ultra-long kit since 0.9.1.
+  - `YaHS` 1.2.2 (was the 1.2a.2 pre-release).
+  - `Compleasm` 0.2.10 (was 0.2.8), from biocontainers. Fixes the offline fallback when the BUSCO server is unavailable.
+  - `Cutadapt` 5.2 (was 4.4), from biocontainers instead of `pipecraft/cutadapt`.
+  - `fastp` 1.4.0 (was 0.23.4). Improved adapter detection, faster and uses less memory. On the Pipeasm test data, the trimmed Hi-C reads were identical to those of 0.23.4.
+  - `FastQC` 0.13.0 (was 0.12.1). Uses up to 4 threads per file and less memory, and writes SVG graphs by default. Its new launcher no longer accepts `-o` and `--svg`, so the FastQC rules now use `--outdir`. In `{sample}.fastqc_basic_stats.csv`, the `Sequences flagged as poor quality` column is replaced by `Mean Length` and `Median Length`.
+  - `MitoHiFi` pinned to 3.2.3 (was `master`, which can change without notice).
+  - `FCS-GX` and `FCS-adaptor` pinned to 0.5.5 (were built from `latest`). `workflow/scripts/fcs.py` and `workflow/scripts/run_fcsadaptor.sh` are updated to the NCBI 0.5.5 wrappers, keeping the `--tmp-dir` option.
+- The FCS images are listed in `workflow/containers.yaml` and pulled into `sif_dir` with the other images, only when `gxdb` is set. Removed the `build_sifs` rule (`workflow/rules/singularity.smk`), which built them from `latest` into `resources/`.
 - The `/tmp` of every container is now mounted on `$WORKDIR/tmp`:
   - Rules with containers: `-B { WORKDIR }/tmp:/tmp` in `singularity-args` (`config/local_params.yaml` and `config/slurm_params.yaml`).
   - FCS-adaptor and FCS-GX: new `--tmp-dir <dir>` option in `workflow/scripts/run_fcsadaptor.sh` and `workflow/scripts/fcs.py`, used with `--tmp-dir tmp` by the decontamination rules.

@@ -1,7 +1,7 @@
 #!/bin/bash
 
 SCRIPT_NAME=$0
-DEFAULT_VERSION="0.5.0"
+DEFAULT_VERSION="0.5.5"
 DOCKER_IMAGE=ncbi/fcs-adaptor:${DEFAULT_VERSION}
 SINGULARITY_IMAGE=""
 CONTAINER_ENGINE="docker"
@@ -19,6 +19,7 @@ Options:
     --output-dir <directory>      output path (required)
     --image <file>                dockerhub address or sif file (required for singularity only)
     --container-engine <string>   default docker
+    --debug                       debug
     --tmp-dir <directory>         host directory mounted as /tmp inside the container (optional)
 
     Taxonomy (exactly one required):
@@ -30,6 +31,7 @@ EOF
 }
 
 DOCKER=docker
+DEBUG=""
 
 while [[ $# -gt 0 ]]
 do
@@ -65,6 +67,11 @@ do
       TMP_DIR="$2"
       shift
       ;;
+    --debug)
+        DEBUG="--debug"
+        shift
+        ;;
+
     -*)
       echo "invalid option : '$1'"
       usage 10
@@ -122,9 +129,9 @@ then
   }
   trap finish EXIT
 
-  $DOCKER run --init --name $CONTAINER --user "$(id -u):$(id -g)" -v $FASTA_DIRNAME:/sample-volume/ \
+  $DOCKER run --rm --init --name $CONTAINER --user "$(id -u):$(id -g)" -v $FASTA_DIRNAME:/sample-volume/ \
       -v $EXPANDED_OUTPUT:/output-volume/ $DOCKER_IMAGE \
-      /app/fcs/bin/av_screen_x -o /output-volume/ $TAX /sample-volume/$FASTA_FILENAME
+      /app/fcs/bin/av_screen_x -o /output-volume/ $TAX /sample-volume/$FASTA_FILENAME $DEBUG
 
 elif [[ ${CONTAINER_ENGINE} == "singularity" ]]
 then
@@ -132,7 +139,7 @@ then
   then
     singularity run $CONTAINER --bind $FASTA_DIRNAME:/sample-volume/ \
         --bind $EXPANDED_OUTPUT:/output-volume/ "${TMP_BIND[@]}" $SINGULARITY_IMAGE \
-        /app/fcs/bin/av_screen_x -o /output-volume/ $TAX /sample-volume/$FASTA_FILENAME
+        /app/fcs/bin/av_screen_x -o /output-volume/ $TAX /sample-volume/$FASTA_FILENAME $DEBUG
   else
     echo "--image is required when specifying --container-engine singularity"
   fi

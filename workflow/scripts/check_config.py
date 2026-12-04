@@ -67,7 +67,14 @@ def check_config(config):
     check_reads(config, "hic_r1", errors)
     check_reads(config, "hic_r2", errors)
     check_reads(config, "ont_reads", errors)
-    has_hic = not is_empty(config.get("hic_r1")) and not is_empty(config.get("hic_r2"))
+    if not is_empty(config.get("ont_reads")):
+        ont_kit = as_text(config.get("ont_kit"))
+        if not ont_kit:
+            errors.append("'ont_kit' is required when 'ont_reads' is set (e.g., \"SQK-ULK114\"). "
+                          "Dorado needs the kit to trim the ONT adapters and primers.")
+        elif not re.fullmatch(r"SQK-[A-Z0-9-]+", ont_kit):
+            errors.append(f"'ont_kit' must be an ONT sequencing kit name such as \"SQK-ULK114\": '{ont_kit}'.")
+    has_hic =not is_empty(config.get("hic_r1")) and not is_empty(config.get("hic_r2"))
     if is_empty(config.get("hic_r1")) != is_empty(config.get("hic_r2")):
         errors.append("'hic_r1' and 'hic_r2' must be set together (or both left empty).")
 

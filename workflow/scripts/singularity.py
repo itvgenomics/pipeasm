@@ -36,7 +36,10 @@ def main():
     args = parser.parse_args()
 
     with open(args.config) as handle:
-        sif_dir = str((yaml.safe_load(handle) or {}).get("sif_dir") or "").strip()
+        config = yaml.safe_load(handle) or {}
+    sif_dir = str(config.get("sif_dir") or "").strip()
+    # The FCS images are large and only used for decontamination, which runs when gxdb is set
+    run_fcs = bool(str(config.get("gxdb") or "").strip())
     if not sif_dir:
         print("ERROR: 'sif_dir' is not set in the configuration file.")
         sys.exit(1)
@@ -48,6 +51,10 @@ def main():
 
     failed = []
     for name, image in containers.items():
+        if name.startswith("fcs-") and not run_fcs:
+            print(f"INFO: 'gxdb' is not set. Skipping pull for {image}.")
+            continue
+
         output_file = os.path.join(sif_dir, sif_name(name, image))
 
         if os.path.exists(output_file):

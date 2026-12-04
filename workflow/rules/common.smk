@@ -156,8 +156,6 @@ def get_output(sample_name):
 
 
     if config['gxdb'] and config['run_asm'].lower() == "yes":
-        out.append("resources/fcs-gx.sif")
-        out.append("resources/fcs-adaptor.sif")
 
         ## Check FCS-Adaptors output
         if config['solo_asm'].lower() == 'yes' or config['diff_species_hic'].lower() == 'yes':

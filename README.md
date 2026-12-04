@@ -85,26 +85,26 @@ Pipeasm integrates a suite of tools to process and assemble genomic data, produc
 
 ### Software and Containers
 
-The images and their versions are listed in [`workflow/containers.yaml`](workflow/containers.yaml). Before each run, `Pipeasm.sh` pulls the missing ones from Docker Hub into `sif_dir` as `<name>_<tag>.sif` (e.g., `hic_mapping_1.1.sif`), so different versions can share the same `sif_dir` and an image is pulled again only when its version changes. The Dockerfiles for the `itvdsbioinfo/*` images are in [`container_files/dockerfiles`](container_files/dockerfiles).
+The images and their versions are listed in [`workflow/containers.yaml`](workflow/containers.yaml). Before each run, `Pipeasm.sh` pulls the missing ones (from Docker Hub, quay.io or ghcr.io) into `sif_dir` as `<name>_<tag>.sif` (e.g., `hic_mapping_1.1.sif`), so different versions can share the same `sif_dir` and an image is pulled again only when its version changes. The FCS images are pulled only when `gxdb` is set. The Dockerfiles for the `itvdsbioinfo/*` images are in [`container_files/dockerfiles`](container_files/dockerfiles).
 
 If the machine running Pipeasm has no internet access, `Pipeasm.sh` stops and prints the `singularity pull` command for each missing image. Run them on another machine and copy the `.sif` files to `sif_dir`.
 
 | Tool(s) | Version | Image |
 | --- | --- | --- |
-| Cutadapt | 4.4 | `pipecraft/cutadapt:4.4` |
-| fastp | 0.23.4 | `staphb/fastp:0.23.4` |
-| FastQC | 0.12.1 | `staphb/fastqc:0.12.1` |
+| Cutadapt | 5.2 | `quay.io/biocontainers/cutadapt:5.2--py312hfabe715_2` |
+| fastp | 1.4.0 | `staphb/fastp:1.4.0` |
+| FastQC | 0.13.0 | `staphb/fastqc:0.13.0` |
 | NanoPlot | 1.41.6 | `staphb/nanoplot:1.41.6` |
-| Dorado | pinned build | `nanoporetech/dorado:shae36d1b49fe470a60e006afad90bedd2fc2774a89` |
+| Dorado | 2.2.0 | `itvdsbioinfo/dorado:2.2.0` |
 | FastK / MerquryFK / GeneScopeFK / Smudgeplot | 1.2 / 1.2 / 1.0.0 / 0.5.3 | `itvdsbioinfo/fkutils:1.2` |
 | Hifiasm | 0.25.0 | `itvdsbioinfo/hifiasm:0.25.0` |
-| MitoHiFi | master | `ghcr.io/marcelauliano/mitohifi:master` |
+| MitoHiFi | 3.2.3 | `ghcr.io/marcelauliano/mitohifi:3.2.3` |
 | gfastats | 1.3.6 | `staphb/gfastats:1.3.6` |
-| Compleasm | 0.2.8 | `itvdsbioinfo/compleasm:0.2.8` |
+| Compleasm | 0.2.10 | `quay.io/biocontainers/compleasm:0.2.10--pyhdfd78af_1` |
 | BlobToolkit | 4.3.5 | `genomehubs/blobtoolkit:4.3.5` |
-| FCS-adaptor / FCS-GX | latest | `ncbi/fcs-adaptor:latest`, `ncbi/fcs-gx:latest` |
+| FCS-adaptor / FCS-GX | 0.5.5 | `ncbi/fcs-adaptor:0.5.5`, `ncbi/fcs-gx:0.5.5` |
 | BWA-MEM2 / SAMtools / Bellerophon / PretextMap / PretextSnapshot | 2.2.1 / 1.19 / 1.0 / 0.2.4 / 0.1.1 | `itvdsbioinfo/hic_mapping:1.1` |
-| YaHS | 1.2a.2 | `itvdsbioinfo/yahs:1.2a.2` |
+| YaHS | 1.2.2 | `itvdsbioinfo/yahs:1.2.2` |
 
 ## Installation
 
@@ -127,7 +127,7 @@ Or install them in an existing environment:
 mamba install -c conda-forge -c bioconda singularity=3.8.5 snakemake=8.5.1
 ```
 
-**Docker is optional.** Pipeasm pulls Docker Hub images through Singularity (`singularity pull docker://...`), so Docker is only needed if you want to rebuild the images from [`container_files/dockerfiles`](container_files/dockerfiles) (tested with Docker 24.0.7).
+**Docker is optional.** Pipeasm pulls the images through Singularity (`singularity pull docker://...`), so Docker is only needed if you want to rebuild the images from [`container_files/dockerfiles`](container_files/dockerfiles) (tested with Docker 24.0.7).
 
 ### Clone the Repository
 
@@ -205,6 +205,7 @@ The config file is split into sections (sample and reads, assembly options, comp
 | hifi_reads | `"/data/raw_data/hifi/bHypStr1.fastq.gz"` | Absolute path to the HiFi reads, merged into a single `.fastq.gz` file. | Required |
 | hic_r1 / hic_r2 | `"/data/raw_data/hic/bHypStr1.R1.fastq.gz"` | Absolute paths to the Hi-C forward and reverse reads (`.fastq.gz`). Set both or neither. | Optional |
 | ont_reads | `"/data/raw_data/ont/bHypStr1.ONT.fastq.gz"` | Absolute path to the Oxford Nanopore reads (`.fastq.gz`). | Optional |
+| ont_kit | `"SQK-ULK114"` | ONT sequencing kit of the ONT library (see the run report). Dorado uses it to choose the adapters and primers to trim. | Required if `ont_reads` is set |
 | genome_size | `"medium"` | `small` (< 2 Gb), `medium` (2–4 Gb) or `large` (> 4 Gb). Selects the SLURM resource file and must be set in **both local and SLURM** modes. | Required |
 | solo_asm | `"No"` | `"Yes"` for both solo and phased assemblies, `"No"` for phased only. Set `"Yes"` when there is no Hi-C. | Required |
 | diff_species_hic | `"No"` | `"Yes"` if the Hi-C data comes from a different species. Hifiasm then runs in solo primary mode and YaHS scaffolds the primary and alternate assemblies. | Required |
@@ -251,12 +252,12 @@ In local mode, a job never uses more threads than `-t`, and Snakemake does not l
 
 Decontamination runs only when `gxdb` is set. The FCS-GX database takes **~470 GB of disk**, and FCS-GX needs **~512 GB of RAM** to run at full speed, so store it on fast local storage when possible.
 
-Download it with the `fcs.py` wrapper shipped with Pipeasm. First build the FCS-GX image (Pipeasm also builds it in `resources/` when `gxdb` is set, so you can reuse it later):
+Download it with the `fcs.py` wrapper shipped with Pipeasm. First pull the FCS-GX image into your `sif_dir`, with the same name Pipeasm uses, so the run reuses it:
 
 ```bash
-singularity build resources/fcs-gx.sif docker://ncbi/fcs-gx:latest
+singularity pull /data/singularity_images/pipeasm/fcs-gx_0.5.5.sif docker://ncbi/fcs-gx:0.5.5
 
-python3 workflow/scripts/fcs.py --image resources/fcs-gx.sif db get \
+python3 workflow/scripts/fcs.py --image /data/singularity_images/pipeasm/fcs-gx_0.5.5.sif db get \
     --mft "https://ftp.ncbi.nlm.nih.gov/genomes/TOOLS/FCS/database/latest/all.manifest" \
     --dir /absolute/path/to/gxdb
 ```

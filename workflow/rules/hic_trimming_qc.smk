@@ -39,7 +39,7 @@ rule qc_trim_hic:
 	shell:
 		"""
 		mkdir -p tmp && \
-		(fastqc -t {threads} --dir tmp --svg \
-		-o {params.outdir} {input} >> {log} 2>&1 \
+		(fastqc -t {threads} --dir tmp \
+		--outdir {params.outdir} {input} >> {log} 2>&1 \
 		&& rm -rf .cache .java)
 		"""

@@ -32,10 +32,28 @@ def parse_scaffolding_summary(sample, hap):
 
     return lineage, n_number
 
-def edit_scaffolding_table(buscodb, n_busco, sample, hap):
-    line1 = "# BUSCO version is: 5.0.0"
-    line2 = f"# The lineage dataset is: {buscodb} (Creation date: 2021-02-19, number of species: 4085, number of BUSCOs: {n_busco})"
+def add_blobtools_header(table, buscodb, n_busco):
+    """Return the Compleasm table with the header lines BlobToolkit reads.
 
+    BlobToolkit takes line 1 as the BUSCO version (it must be 4 or later),
+    line 2 as the lineage dataset and line 3 as the column names. Compleasm
+    0.2.10 and later already write their own version and lineage lines, so the
+    lineage line is kept when present and the version line is replaced.
+    """
+    version_line = "# BUSCO version is: 5.0.0\n"
+    lineage_line = (
+        f"# The lineage dataset is: {buscodb} (Creation date: 2021-02-19, "
+        f"number of species: 4085, number of BUSCOs: {n_busco})\n"
+    )
+    body = []
+    for line in table:
+        if line.startswith("# The lineage dataset is:"):
+            lineage_line = line
+        elif not line.startswith("#") or line.startswith("# Busco id"):
+            body.append(line)
+    return [version_line, lineage_line] + body
+
+def edit_scaffolding_table(buscodb, n_busco, sample, hap):
     if hap == 1:
         # Open the file and read existing content
         with open(
@@ -44,8 +62,8 @@ def edit_scaffolding_table(buscodb, n_busco, sample, hap):
         ) as file:
             existing_content = file.readlines()
 
-        # Prepend the new lines to the existing content
-        updated_content = [line1 + "\n", line2 + "\n"] + existing_content
+        # Add the header lines BlobToolkit expects
+        updated_content = add_blobtools_header(existing_content, buscodb, n_busco)
 
         # Write the updated content back to the file
         with open(
@@ -62,8 +80,8 @@ def edit_scaffolding_table(buscodb, n_busco, sample, hap):
         ) as file:
             existing_content = file.readlines()
 
-        # Prepend the new lines to the existing content
-        updated_content = [line1 + "\n", line2 + "\n"] + existing_content
+        # Add the header lines BlobToolkit expects
+        updated_content = add_blobtools_header(existing_content, buscodb, n_busco)
 
         # Write the updated content back to the file
         with open(
@@ -80,8 +98,8 @@ def edit_scaffolding_table(buscodb, n_busco, sample, hap):
         ) as file:
             existing_content = file.readlines()
 
-        # Prepend the new lines to the existing content
-        updated_content = [line1 + "\n", line2 + "\n"] + existing_content
+        # Add the header lines BlobToolkit expects
+        updated_content = add_blobtools_header(existing_content, buscodb, n_busco)
 
         # Write the updated content back to the file
         with open(
@@ -98,8 +116,8 @@ def edit_scaffolding_table(buscodb, n_busco, sample, hap):
         ) as file:
             existing_content = file.readlines()
 
-        # Prepend the new lines to the existing content
-        updated_content = [line1 + "\n", line2 + "\n"] + existing_content
+        # Add the header lines BlobToolkit expects
+        updated_content = add_blobtools_header(existing_content, buscodb, n_busco)
 
         # Write the updated content back to the file
         with open(

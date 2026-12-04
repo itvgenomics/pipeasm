@@ -1,7 +1,7 @@
 rule solo_fcsadaptor_hap1:
     input:
         fasta="results/Assembly/Contigging/Solo_Asm/{sample}.p_ctg.fa",
-        sif="resources/fcs-adaptor.sif"
+        sif=sif("fcs-adaptor")
     output:
         "results/Decontamination/FCS-Adaptor/Solo_Asm_Primary/cleaned_sequences/{sample}.p_ctg.fa"
     log:
@@ -17,7 +17,7 @@ rule solo_fcsadaptor_hap1:
 rule solo_fcsadaptor_hap2:
     input:
         fasta="results/Assembly/Contigging/Solo_Asm/{sample}.a_ctg.fa",
-        sif="resources/fcs-adaptor.sif"
+        sif=sif("fcs-adaptor")
     output:
         "results/Decontamination/FCS-Adaptor/Solo_Asm_Alt/cleaned_sequences/{sample}.a_ctg.fa",
     log:
@@ -34,7 +34,7 @@ rule solo_fcsgx:
     input:
         hap1="results/Decontamination/FCS-Adaptor/Solo_Asm_Primary/cleaned_sequences/{sample}.p_ctg.fa",
         hap2="results/Decontamination/FCS-Adaptor/Solo_Asm_Alt/cleaned_sequences/{sample}.a_ctg.fa",
-        sif="resources/fcs-gx.sif"
+        sif=sif("fcs-gx")
     output:
         hap1="results/Decontamination/Contaminants/Solo_Asm_Primary/{sample}.p_ctg.screen.check",
         hap2="results/Decontamination/Contaminants/Solo_Asm_Alt/{sample}.a_ctg.screen.check"
@@ -48,7 +48,7 @@ rule solo_fcsgx:
     shell:
         """
         bash -c 'echo "OMP_NUM_THREADS={threads}" > results/Decontamination/Contaminants/Solo_Asm_Primary/gx_env.txt && \
-        python workflow/scripts/fcs.py --tmp-dir tmp --env-file results/Decontamination/Contaminants/Solo_Asm_Primary/gx_env.txt --image resources/fcs-gx.sif \
+        python workflow/scripts/fcs.py --tmp-dir tmp --env-file results/Decontamination/Contaminants/Solo_Asm_Primary/gx_env.txt --image {input.sif} \
         screen genome \
         --fasta {input.hap1} \
         --out-dir results/Decontamination/Contaminants/Solo_Asm_Primary \
@@ -56,7 +56,7 @@ rule solo_fcsgx:
         touch {output.hap1}'
 
         bash -c 'echo "OMP_NUM_THREADS={threads}" >>  results/Decontamination/Contaminants/Solo_Asm_Alt/gx_env.txt && \
-        python workflow/scripts/fcs.py --tmp-dir tmp --env-file results/Decontamination/Contaminants/Solo_Asm_Alt/gx_env.txt --image resources/fcs-gx.sif \
+        python workflow/scripts/fcs.py --tmp-dir tmp --env-file results/Decontamination/Contaminants/Solo_Asm_Alt/gx_env.txt --image {input.sif} \
         screen genome \
         --fasta {input.hap2} \
         --out-dir results/Decontamination/Contaminants/Solo_Asm_Alt \
@@ -68,6 +68,7 @@ rule solo_fcsgx_clean_hap1:
     input:
         hap1_fa="results/Decontamination/FCS-Adaptor/Solo_Asm_Primary/cleaned_sequences/{sample}.p_ctg.fa",
         hap1="results/Decontamination/Contaminants/Solo_Asm_Primary/{sample}.p_ctg.screen.check",
+        sif=sif("fcs-gx")
     output:
         hap1="results/Decontamination/Contaminants/Solo_Asm_Primary/{sample}.p_ctg.clean.fasta"
     params:
@@ -79,7 +80,7 @@ rule solo_fcsgx_clean_hap1:
     shell:
         """
         bash -c 'cat {input.hap1_fa} | python workflow/scripts/fcs.py --tmp-dir tmp \
-        --image resources/fcs-gx.sif clean genome \
+        --image {input.sif} clean genome \
         --action-report results/Decontamination/Contaminants/Solo_Asm_Primary/{wildcards.sample}.p_ctg.{params}.fcs_gx_report.txt \
         --output {output.hap1} --contam-fasta-out results/Decontamination/Contaminants/Solo_Asm_Primary/{wildcards.sample}.contam.fasta >> {log} 2>&1'
         """
@@ -89,6 +90,7 @@ rule solo_fcsgx_clean_hap2:
     input:
         hap2_fa="results/Decontamination/FCS-Adaptor/Solo_Asm_Alt/cleaned_sequences/{sample}.a_ctg.fa",
         hap2="results/Decontamination/Contaminants/Solo_Asm_Alt/{sample}.a_ctg.screen.check",
+        sif=sif("fcs-gx")
     output:
         hap2="results/Decontamination/Contaminants/Solo_Asm_Alt/{sample}.a_ctg.clean.fasta"
     params:
@@ -100,7 +102,7 @@ rule solo_fcsgx_clean_hap2:
     shell:
         """
         bash -c 'cat {input.hap2_fa} | python workflow/scripts/fcs.py --tmp-dir tmp \
-        --image resources/fcs-gx.sif clean genome \
+        --image {input.sif} clean genome \
         --action-report results/Decontamination/Contaminants/Solo_Asm_Alt/{wildcards.sample}.a_ctg.{params}.fcs_gx_report.txt \
         --output {output.hap2} --contam-fasta-out results/Decontamination/Contaminants/Solo_Asm_Alt/{wildcards.sample}.contam.fasta >> {log} 2>&1'
         """

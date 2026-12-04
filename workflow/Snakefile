@@ -4,7 +4,6 @@
 ##### Input and functions #####
 
 ##### Check Files ####
-include: "rules/singularity.smk"
 include: "rules/common.smk"
 include: "rules/prepare_buscodb.smk"
 
